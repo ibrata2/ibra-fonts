@@ -1,58 +1,79 @@
-# Draws the IBRA خطوط icon (black lacquer tile, gold rim, the word خط in Aref Ruqaa) and every size the app,
-# web page, landing page and installer need.   python3 tools/make-icons.py .
+# Draws the IBRA FONT DOCTOR icon (black tile, red letter ain with a medical cross) and the installer pictures.
+# Usage: python3 tools/make-icons.py <repo folder>   (needs Pillow)
 import sys, os
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
+
 root = sys.argv[1] if len(sys.argv) > 1 else "."
 S = 1024
-GOLD = (201, 168, 76); GOLD2 = (230, 199, 112); DARK1 = (34, 30, 22); DARK2 = (10, 9, 7)
-FONT = os.path.join(root, "web", "fonts", "ArefRuqaa-Bold.ttf")
+GOLD = (212, 175, 55); GOLD2 = (240, 208, 110); RED = (224, 49, 63); DARK1 = (34, 34, 38); DARK2 = (8, 8, 10)
 
-def tile():
+
+def gradient(w, h, top, bottom):
+    g = Image.new("RGBA", (w, h))
+    d = ImageDraw.Draw(g)
+    for y in range(h):
+        t = y / max(1, h - 1)
+        d.line([(0, y), (w, y)], fill=tuple(int(top[i] * (1 - t) + bottom[i] * t) for i in range(3)) + (255,))
+    return g
+
+
+def shield(d, cx, top, w, h, fill=None, outline=None, width=0):
+    # A shield: flat top with rounded shoulders, sides narrowing to a point.
+    pts = []
+    import math
+    for i in range(0, 101):
+        t = i / 100
+        # right side from top to bottom point
+        x = cx + w / 2 * (1 - t ** 2.2)
+        y = top + h * t
+        pts.append((x, y))
+    for i in range(100, -1, -1):
+        t = i / 100
+        x = cx - w / 2 * (1 - t ** 2.2)
+        y = top + h * t
+        pts.append((x, y))
+    d.polygon(pts, fill=fill, outline=outline)
+    if width:
+        d.line(pts + [pts[0]], fill=outline, width=width, joint="curve")
+
+
+def icon():
+    # Temporary IBRA FONT DOCTOR icon: black tile, red frame, the Arabic letter ain in red with a white medical cross.
+    from PIL import ImageFont
     img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    grad = Image.new("RGBA", (S, S))
-    gd = ImageDraw.Draw(grad)
-    for y in range(S):
-        t = y / S
-        gd.line([(0, y), (S, y)], fill=tuple(int(DARK1[i] * (1 - t) + DARK2[i] * t) for i in range(3)) + (255,))
     mask = Image.new("L", (S, S), 0)
     ImageDraw.Draw(mask).rounded_rectangle([24, 24, S - 24, S - 24], radius=220, fill=255)
-    img.paste(grad, (0, 0), mask)
+    img.paste(gradient(S, S, DARK1, DARK2), (0, 0), mask)
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([24, 24, S - 24, S - 24], radius=220, outline=GOLD + (255,), width=22)
-    f = ImageFont.truetype(FONT, 640, layout_engine=ImageFont.Layout.RAQM)  # needs Pillow with libraqm (Arabic shaping)
-    TXT = "خط"
-    box = d.textbbox((0, 0), TXT, font=f, direction="rtl")
-    w, h = box[2] - box[0], box[3] - box[1]
-    d.text(((S - w) / 2 - box[0], (S - h) / 2 - box[1] - 30), TXT, font=f, fill=GOLD2, direction="rtl")
-    # baseline rule, the calligrapher's guide line
-    d.rounded_rectangle([210, 800, S - 210, 822], radius=11, fill=GOLD)
+    d.rounded_rectangle([24, 24, S - 24, S - 24], radius=220, outline=RED + (255,), width=22)
+    font = ImageFont.truetype(os.path.join(root, "tests", "data", "NotoSansArabicUI-Regular.ttf"), 620)
+    d.text((S // 2 - 40, S // 2 - 10), "\u0639", font=font, fill=RED + (255,), anchor="mm", stroke_width=14, stroke_fill=RED + (255,))
+    cx, cy, a, t = 745, 300, 105, 44
+    d.rounded_rectangle([cx - a - 18, cy - a - 18, cx + a + 18, cy + a + 18], radius=50, fill=(250, 250, 250, 255))
+    d.rectangle([cx - t, cy - a + 10, cx + t, cy + a - 10], fill=RED + (255,))
+    d.rectangle([cx - a + 10, cy - t, cx + a - 10, cy + t], fill=RED + (255,))
     return img
 
-big = tile()
+
+big = icon()
 os.makedirs(f"{root}/assets", exist_ok=True)
-for n in (256, 512):
-    big.resize((n, n), Image.LANCZOS).save(f"{root}/assets/ibra-fonts-{n}.png")
-big.save(f"{root}/assets/ibra-fonts.ico", sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (128, 128), (256, 256)])
-big.resize((192, 192), Image.LANCZOS).save(f"{root}/web/icon.png")
-os.makedirs(f"{root}/site", exist_ok=True)
-big.resize((192, 192), Image.LANCZOS).save(f"{root}/site/icon.png")
+big.resize((256, 256), Image.LANCZOS).save(f"{root}/assets/ibrafont-256.png")
+big.resize((512, 512), Image.LANCZOS).save(f"{root}/assets/ibrafont-512.png")
+big.save(f"{root}/assets/ibrafont.ico", sizes=[(16, 16), (20, 20), (24, 24), (32, 32), (40, 40), (48, 48), (64, 64), (128, 128), (256, 256)])
 
-def side(w, h):
-    img = Image.new("RGB", (w, h), DARK2)
-    d = ImageDraw.Draw(img)
-    for y in range(h):
-        t = y / h
-        d.line([(0, y), (w, y)], fill=tuple(int(DARK1[i] * (1 - t) + DARK2[i] * t) for i in range(3)))
-    logo = big.resize((int(w * 0.62), int(w * 0.62)), Image.LANCZOS)
-    img.paste(logo, ((w - logo.width) // 2, int(h * 0.28)), logo)
-    d.rectangle([0, h - int(h * 0.012), w, h], fill=GOLD)
-    return img
+# Inno Setup pictures: side (164x314 at 100%) and corner (55x55 at 100%), plus 150% and 200%.
 os.makedirs(f"{root}/installer", exist_ok=True)
-for scale, (w, h) in {100: (164, 314), 150: (246, 459), 200: (328, 628)}.items():
-    side(w, h).save(f"{root}/installer/wizard-side-{scale}.bmp")
-for scale, n in {100: 55, 150: 83, 200: 110}.items():
-    img = Image.new("RGB", (n, n), (255, 255, 255))
-    logo = big.resize((n, n), Image.LANCZOS)
-    img.paste(logo, (0, 0), logo)
-    img.save(f"{root}/installer/wizard-corner-{scale}.bmp")
-print("ok")
+for scale, tag in [(1, "100"), (1.5, "150"), (2, "200")]:
+    w, h = int(164 * scale), int(314 * scale)
+    side = gradient(w, h, (24, 24, 28), (6, 6, 8)).convert("RGB")
+    logo = big.resize((int(w * 0.72), int(w * 0.72)), Image.LANCZOS)
+    side.paste(logo, ((w - logo.width) // 2, int(h * 0.30)), logo)
+    sd = ImageDraw.Draw(side)
+    sd.rectangle([0, h - int(6 * scale), w, h], fill=RED)
+    side.save(f"{root}/installer/wizard-side-{tag}.bmp")
+    c = int(55 * scale)
+    corner = Image.new("RGB", (c, c), (255, 255, 255))
+    cl = big.resize((c, c), Image.LANCZOS)
+    corner.paste(cl, (0, 0), cl)
+    corner.save(f"{root}/installer/wizard-corner-{tag}.bmp")
+print("icons written")

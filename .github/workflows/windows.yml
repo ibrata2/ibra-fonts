@@ -1,4 +1,4 @@
-name: Build IBRA Fonts
+name: Build IBRA FONT DOCTOR
 
 on:
   push:
@@ -10,21 +10,20 @@ permissions:
 
 jobs:
   test:
-    name: Engine tests (real fonts + HarfBuzz)
+    name: Engine tests (real files, fonts, Google Fonts)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-dotnet@v5
         with:
-          node-version: 22
-      - name: Install test tools
-        run: npm install --no-audit --no-fund
+          dotnet-version: 10.0.x
+      - name: HarfBuzz and fontTools for the font checks
+        run: pip install --quiet uharfbuzz fonttools
       - name: Run tests
-        run: npm test
+        run: tests/run.sh
 
   build:
-    name: Windows app + installer
+    name: Windows app, self-test, installer
     needs: test
     runs-on: windows-latest
     defaults:
@@ -45,54 +44,46 @@ jobs:
         run: |
           $version = "1.0.${{ github.run_number }}"
           "version=$version" >> $env:GITHUB_OUTPUT
-          Write-Host "IBRA Fonts $version"
+          Write-Host "IBRA FONT DOCTOR $version"
 
       - name: Publish the app
         run: |
-          $out = "build/publish"
-          dotnet publish src/IbraFonts.App/IbraFonts.App.csproj -c Release -r win-x64 --self-contained -p:Version=${{ steps.v.outputs.version }} -p:DebugType=none -o $out
+          dotnet publish src/IbraCare.App/IbraCare.App.csproj -c Release -r win-x64 --self-contained -p:Version=${{ steps.v.outputs.version }} -p:DebugType=none -o build/publish
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if (!(Test-Path "$out/IBRAFonts.exe")) { throw "IBRAFonts.exe was not built" }
-          if (!(Test-Path "$out/web/index.html")) { throw "web/index.html was not copied next to the app" }
-          Get-ChildItem "$out/web" | Format-Table Name, Length
+          if (!(Test-Path build/publish/IbraFontDoctor.exe)) { throw "IbraFontDoctor.exe was not built" }
 
-      - name: Self-test inside the real app (WebView2 runs the engine)
+      - name: Self-test on real Windows (reads only; uses its own test folder)
         run: |
-          $out = (Resolve-Path build).Path + "\selftest.json"
-          $p = Start-Process build/publish/IBRAFonts.exe -ArgumentList "--selftest", "`"$out`"" -PassThru
-          if (-not $p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; throw "the app did not finish its self-test in 90 s" }
-          if (!(Test-Path $out)) { Get-Content "$env:LOCALAPPDATA/IBRA Fonts/log.txt" -ErrorAction SilentlyContinue; throw "no self-test result" }
-          $r = Get-Content $out -Raw | ConvertFrom-Json
-          $r | ConvertTo-Json -Compress
-          if ($r.error) { throw "self-test error: $($r.error)" }
-          if ($r.demo -ne "fix" -or $r.after -ne "ok") { throw "the doctor did not fix the sample font" }
-          if ([int]$r.editorGlyphs -lt 10 -or [int]$r.editorForms -lt 3) { throw "the editor did not build a font" }
-          Write-Host "Doctor and editor work inside the app."
+          $p = Start-Process build/publish/IbraFontDoctor.exe -ArgumentList "--selftest", "selftest.txt" -Wait -PassThru
+          if (!(Test-Path selftest.txt)) { Write-Host "::error::self-test wrote no report (exit $($p.ExitCode))"; Get-Content "$env:LOCALAPPDATA/IBRA Font Doctor/log.txt" -ErrorAction SilentlyContinue; exit 1 }
+          Get-Content selftest.txt
+          # Each failing check becomes an annotation, so it can be read on the run page without opening the log.
+          Get-Content selftest.txt | Where-Object { $_ -match '^(FAIL|CRASH)' } | Select-Object -First 9 | ForEach-Object { Write-Host "::error::$($_ -replace '\r?\n',' ' | ForEach-Object { $_.Substring(0, [Math]::Min(900, $_.Length)) })" }
+          Get-Content selftest.txt | Where-Object { $_ -match '^\s+(fonts=|photoshop|userTemp)' } | ForEach-Object { Write-Host "::notice::$_" }
+          if ($p.ExitCode -ne 0) { throw "self-test failed" }
 
-      - name: Check the "search for update" reads GitHub
-        continue-on-error: true
-        run: |
-          Start-Process build/publish/IBRAFonts.exe -ArgumentList "--check-update", "update.txt" -Wait
-          Get-Content update.txt
-
-      - name: Snapshots of the app
+      - name: Snapshots of every page (Arabic dark, English light)
         continue-on-error: true
         run: |
           New-Item -ItemType Directory -Force build/snapshots | Out-Null
-          $p = Start-Process build/publish/IBRAFonts.exe -ArgumentList "--snapshot", "build/snapshots" -PassThru
-          $null = $p.WaitForExit(60000)
+          Start-Process build/publish/IbraFontDoctor.exe -ArgumentList "--snapshot", "build/snapshots", "--theme", "dark", "--lang", "ar" -Wait
+          Start-Process build/publish/IbraFontDoctor.exe -ArgumentList "--snapshot", "build/snapshots", "--theme", "light", "--lang", "en" -Wait
           Get-ChildItem build/snapshots | Format-Table Name, Length
+          Get-ChildItem build/snapshots -Filter *.txt | ForEach-Object { Write-Host "== $($_.Name)"; Get-Content $_ }
 
-      - name: Keep the snapshots on the ci-snapshots branch (to review the look of each build)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snapshots
+          path: |
+            build/snapshots/*
+            selftest.txt
+
+      - name: Check the update search reads GitHub
         continue-on-error: true
         run: |
-          Set-Location build/snapshots
-          git init -q -b ci-snapshots
-          git config user.name "github-actions"
-          git config user.email "github-actions@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Snapshots of ${{ steps.v.outputs.version }}"
-          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-snapshots
+          Start-Process build/publish/IbraFontDoctor.exe -ArgumentList "--check-update", "update.txt" -Wait
+          Get-Content update.txt
 
       - name: Make sure Inno Setup has Arabic
         run: |
@@ -105,26 +96,37 @@ jobs:
       - name: Build the installer
         working-directory: installer
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q /DAppVersion=${{ steps.v.outputs.version }} "/DSource=..\build\publish" IbraFonts.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q /DAppVersion=${{ steps.v.outputs.version }} "/DSource=..\build\publish" IbraFontDoctor.iss
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Get-ChildItem ..\build\installer | Format-Table Name, Length
+          Get-FileHash ..\build\installer\IBRA-Font-Doctor-Setup.exe -Algorithm SHA256 | Format-List
+
+      - name: Portable zip
+        run: Compress-Archive -Path build/publish/* -DestinationPath build/installer/IBRA-Font-Doctor-Portable-x64.zip -Force
 
       - uses: actions/upload-artifact@v4
         with:
-          name: IBRA-Fonts-Setup
+          name: IBRA-Font-Doctor-Setup
           path: build/installer/*
 
       - name: Publish a release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
-          name: IBRA خطوط ${{ steps.v.outputs.version }}
+          name: IBRA FONT DOCTOR ${{ steps.v.outputs.version }}
           make_latest: true
-          files: build/installer/IBRA-Fonts-Setup.exe
+          files: |
+            build/installer/IBRA-Font-Doctor-Setup.exe
+            build/installer/IBRA-Font-Doctor-Portable-x64.zip
           body: |
-            ## IBRA خطوط ${{ steps.v.outputs.version }}
-            طبيب ومحرر الخطوط العربية — من تصميم و تطوير و تعريب **ابراهيم الخزرجي**
+            ## IBRA FONT DOCTOR ${{ steps.v.outputs.version }}
+            طبيب الخطوط لـ Windows — برمجة وتطوير **ابراهيم الخزرجي**
 
-            **التثبيت:** حمّل **IBRA-Fonts-Setup.exe** وشغّله. إذا طلع تحذير Windows: More info ← Run anyway.
+            - فحص كل الخطوط: التالفة، المكررة، دعم العربية والإنجليزية، مشاكل Photoshop
+            - تحويل الخطوط العربية القديمة (FS_ و MCS و Al-Hadith) إلى Unicode لتشتغل في Photoshop الحديث
+            - المكرر بالشكل: دمج أو حذف النسخ المكررة
+            - نسخ الخطوط لحاسبة ثانية بملف واحد جاهز للتثبيت
+            - خطوط عربية موثوقة من Google Fonts
+            - السجل والنسخ الاحتياطية والتراجع عن أي إصلاح
 
-            صفحة البرنامج: https://ibrata2.github.io/ibra-fonts/
+            **التثبيت:** حمّل **IBRA-Font-Doctor-Setup.exe** وشغّله. إذا ظهر تحذير Windows: More info ← Run anyway.
+            أو استخدم النسخة المحمولة **IBRA-Font-Doctor-Portable-x64.zip** (فك الضغط وشغّل IbraFontDoctor.exe).
