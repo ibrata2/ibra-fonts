@@ -55,7 +55,19 @@ def icon():
     return img
 
 
-big = icon()
+# The designed icon (assets/ibrafont-source.png, square, transparent outside the tile) is used when present.
+_src = os.path.join(root, "assets", "ibrafont-source.png")
+if os.path.exists(_src):
+    big = Image.open(_src).convert("RGBA")
+    bbox = big.getbbox()
+    if bbox:
+        big = big.crop(bbox)
+    side = max(big.size)
+    square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    square.paste(big, ((side - big.width) // 2, (side - big.height) // 2))
+    big = square.resize((S, S), Image.LANCZOS)
+else:
+    big = icon()
 os.makedirs(f"{root}/assets", exist_ok=True)
 big.resize((256, 256), Image.LANCZOS).save(f"{root}/assets/ibrafont-256.png")
 big.resize((512, 512), Image.LANCZOS).save(f"{root}/assets/ibrafont-512.png")
