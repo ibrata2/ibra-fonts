@@ -1,4 +1,4 @@
-// Real tests of the IBRA SYSTEM CARE engine: real files, real fonts, a fake Windows folder tree, an in-memory registry
+// Real tests of the IBRA FONT DOCTOR engine: real files, real fonts, a fake Windows folder tree, an in-memory registry
 // and (unless --offline) real downloads from Google Fonts. Run: dotnet run -c Release --project tests/IbraCare.Tests -- <tests/data>
 using System.Text.RegularExpressions;
 using IbraCare.Core;

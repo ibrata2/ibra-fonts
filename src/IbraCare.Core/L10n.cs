@@ -1,7 +1,7 @@
 namespace IbraCare.Core;
 
 /// <summary>
-/// The two languages of IBRA SYSTEM CARE. Every visible text has a key in <see cref="Strings.Table"/> with an Arabic and an
+/// The two languages of IBRA FONT DOCTOR. Every visible text has a key in <see cref="Strings.Table"/> with an Arabic and an
 /// English version; {0}, {1}… are filled with values. Arabic is the default and is shown right to left.
 /// </summary>
 public static class L

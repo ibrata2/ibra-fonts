@@ -41,7 +41,7 @@ public static partial class Strings
         A("module.repair", "الإصلاح", "Repair");
 
         // ---------- home ----------
-        A("home.title", "أهلاً بك في IBRA SYSTEM CARE", "Welcome to IBRA SYSTEM CARE");
+        A("home.title", "أهلاً بك في IBRA FONT DOCTOR", "Welcome to IBRA FONT DOCTOR");
         A("home.subtitle", "فحص سريع يقرأ فقط ولا يحذف شيئاً. بعدها اختر ما تريد تنظيفه أو إصلاحه.", "A quick scan only reads, it deletes nothing. Then choose what to clean or fix.");
         A("home.quickScan", "فحص سريع", "Quick scan");
         A("home.scanning", "جارِ الفحص…", "Scanning…");
@@ -344,7 +344,7 @@ public static partial class Strings
         A("upd.checking", "جارِ البحث عن تحديث…", "Looking for an update…");
         A("upd.failed", "تعذّر البحث عن تحديث", "Could not check for updates");
         A("upd.latest", "✓ أنت تستخدم أحدث إصدار", "✓ You have the latest version");
-        A("upd.latestText", "IBRA SYSTEM CARE {0} هو آخر إصدار.", "IBRA SYSTEM CARE {0} is the latest version.");
+        A("upd.latestText", "IBRA FONT DOCTOR {0} هو آخر إصدار.", "IBRA FONT DOCTOR {0} is the latest version.");
         A("upd.available", "يتوفر الإصدار {0}", "Version {0} is available");
         A("upd.availableText", "سيُحمّل التحديث ويُثبّت ثم يُعاد تشغيل البرنامج. سجلك ونسخك الاحتياطية تبقى كما هي.", "The update is downloaded and installed, then the app restarts. Your history and backups stay.");
         A("upd.install", "تحميل وتثبيت", "Download and install");

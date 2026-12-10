@@ -8,7 +8,7 @@ using System.Text.Unicode;
 
 namespace IbraCare.Core;
 
-/// <summary>Where IBRA SYSTEM CARE keeps its own files (settings, history, backups, quarantine).</summary>
+/// <summary>Where IBRA FONT DOCTOR keeps its own files (settings, history, backups, quarantine).</summary>
 public static class Paths
 {
     /// <summary>Tests and snapshots point this somewhere else so they never touch the real data.</summary>
@@ -29,7 +29,7 @@ public static class Paths
     public static string Backups => Ensure(Path.Combine(AppData, "Backups"));
     public static string Downloads => Ensure(Path.Combine(AppData, "Downloads"));
 
-    /// <summary>Reports are written where the person can find them: Documents\IBRA System Care\Reports.</summary>
+    /// <summary>Reports are written where the person can find them: Documents\IBRA Font Doctor\Reports.</summary>
     public static string Reports
     {
         get

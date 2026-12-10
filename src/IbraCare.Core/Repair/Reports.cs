@@ -26,15 +26,15 @@ public static class Reports
         <title>IBRA FONT DOCTOR — {{H(L.T("report.title"))}}</title>
         <style>
         body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:#111114;color:#eee;margin:0;padding:28px;line-height:1.6}
-        h1{color:#D4AF37;margin:0 0 4px}h2{color:#D4AF37;border-bottom:1px solid #333;padding-bottom:6px;margin-top:32px}
+        h1{color:#E0313F;margin:0 0 4px}h2{color:#E0313F;border-bottom:1px solid #333;padding-bottom:6px;margin-top:32px}
         .sub{color:#999}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border-bottom:1px solid #2a2a2f;padding:6px 8px;text-align:start;vertical-align:top}
         th{color:#aaa;font-weight:600}.path{direction:ltr;unicode-bidi:isolate;font-family:Consolas,monospace;font-size:12px;color:#bbb;word-break:break-all}
         .num{direction:ltr;unicode-bidi:isolate}.err{color:#ff7a66}.warn{color:#f0c040}.ok{color:#5fd07a}.info{color:#7ab8ff}
-        @media print{body{background:#fff;color:#000}h1,h2{color:#8a6a00}.path{color:#333} }
+        @media print{body{background:#fff;color:#000}h1,h2{color:#a00c24}.path{color:#333} }
         </style></head><body>
         <h1>IBRA FONT DOCTOR</h1>
         <div class="sub">{{H(L.T("report.title"))}} — <span class="num">{{Fmt.Date(DateTime.Now)}}</span> — {{H(Environment.MachineName)}}</div>
-        <div class="sub">{{H(L.T("app.credit"))}} — <a href="{{Links.Telegram}}" style="color:#D4AF37">Telegram</a> · <a href="{{Links.TikTok}}" style="color:#D4AF37">TikTok</a></div>
+        <div class="sub">{{H(L.T("app.credit"))}} — <a href="{{Links.Site}}" style="color:#E0313F">ibraprogram.netlify.app</a> · <a href="{{Links.Telegram}}" style="color:#E0313F">Telegram</a> · <a href="{{Links.TikTok}}" style="color:#E0313F">TikTok</a></div>
         """);
 
         if (fonts is not null)

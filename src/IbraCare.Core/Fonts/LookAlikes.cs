@@ -258,7 +258,7 @@ public static class FontPack
     }
 
     private static string Readme(Result r) => $"""
-        IBRA SYSTEM CARE — حزمة خطوط / Font pack
+        IBRA FONT DOCTOR — حزمة خطوط / Font pack
         {DateTime.Now:yyyy-MM-dd HH:mm} — {r.Fonts} خط / fonts
 
         للتثبيت على حاسبة ثانية:
@@ -272,7 +272,7 @@ public static class FontPack
           2. Double-click "تثبيت الخطوط - Install Fonts.cmd".
           Fonts are installed for your account, no administrator rights needed; fonts already installed are skipped.
 
-        {L.T("app.credit")} — https://t.me/ibraprogram — https://www.tiktok.com/@ibraprogram
+        {L.T("app.credit")} — https://ibraprogram.netlify.app/ — https://t.me/ibraprogram — https://www.tiktok.com/@ibraprogram
         """;
 
     private const string InstallCmd = """
@@ -300,7 +300,7 @@ public static class FontPack
         [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr h, int m, IntPtr w, IntPtr l, int f, int t, out IntPtr r);
         '@
         $installed = 0; $skipped = 0; $failed = 0
-        Write-Host "IBRA SYSTEM CARE — تثبيت الخطوط / Installing fonts" -ForegroundColor Yellow
+        Write-Host "IBRA FONT DOCTOR — تثبيت الخطوط / Installing fonts" -ForegroundColor Yellow
         foreach ($f in $list) {
           $src = Join-Path $here (Join-Path 'Fonts' $f.file)
           $dst = Join-Path $FontsDir $f.file
